@@ -58,20 +58,23 @@ async function canManage(ctx) {
   return isGroupAdmin(ctx, ctx.from.id);
 }
 
-function isOwnBotReference(value) {
+function isBotUsernameReference(value) {
   if (!value) return false;
   const candidate = String(value).trim().replace(/[),.!?]+$/, "");
-  const username = botUsername.toLowerCase();
-  if (candidate.toLowerCase() === `@${username}`) return true;
+  let username = candidate.replace(/^@/, "");
 
   try {
     const url = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate.replace(/^www\./i, "")}`);
     const host = url.hostname.toLowerCase();
-    const pathUsername = url.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
-    return ["t.me", "www.t.me", "telegram.me", "www.telegram.me"].includes(host) && pathUsername === username;
+    if (["t.me", "www.t.me", "telegram.me", "www.telegram.me"].includes(host)) {
+      username = url.pathname.split("/").filter(Boolean)[0] || "";
+    }
   } catch {
-    return false;
+    // Treat it as a plain @username.
   }
+
+  // Telegram bot usernames end in "bot" (for example @ExampleBot or @example_bot).
+  return /^[A-Za-z0-9_]{5,32}bot$/i.test(username);
 }
 
 function hasLink(message) {
@@ -84,16 +87,16 @@ function hasLink(message) {
     const visibleText = entity.type === "url"
       ? originalText.slice(entity.offset, entity.offset + entity.length)
       : entity.url;
-    if (!isOwnBotReference(visibleText)) return true;
+    if (!isBotUsernameReference(visibleText)) return true;
   }
 
   // Keep the bot's own @username and t.me link allowed, but block other Telegram usernames.
   const text = originalText
     .replace(/(?:https?:\/\/)?(?:www\.)?t\.me\/[A-Za-z0-9_]+(?:\?[^\s]*)?/gi, (match) =>
-      isOwnBotReference(match) ? "" : match
+      isBotUsernameReference(match) ? "" : match
     )
     .replace(/@[A-Za-z0-9_]{5,32}/g, (match) =>
-      isOwnBotReference(match) ? "" : match
+      isBotUsernameReference(match) ? "" : match
     );
 
   const patterns = [
