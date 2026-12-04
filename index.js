@@ -58,16 +58,48 @@ async function canManage(ctx) {
   return isGroupAdmin(ctx, ctx.from.id);
 }
 
+function isOwnBotReference(value) {
+  if (!value) return false;
+  const candidate = String(value).trim().replace(/[),.!?]+$/, "");
+  const username = botUsername.toLowerCase();
+  if (candidate.toLowerCase() === `@${username}`) return true;
+
+  try {
+    const url = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate.replace(/^www\./i, "")}`);
+    const host = url.hostname.toLowerCase();
+    const pathUsername = url.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
+    return ["t.me", "www.t.me", "telegram.me", "www.telegram.me"].includes(host) && pathUsername === username;
+  } catch {
+    return false;
+  }
+}
+
 function hasLink(message) {
-  const text = [message.text, message.caption].filter(Boolean).join("\n");
-  if (!text) return false;
+  const originalText = [message.text, message.caption].filter(Boolean).join("\n");
+  if (!originalText) return false;
 
   const entities = [...(message.entities || []), ...(message.caption_entities || [])];
-  if (entities.some((entity) => entity.type === "url" || entity.type === "text_link")) return true;
+  for (const entity of entities) {
+    if (entity.type !== "url" && entity.type !== "text_link") continue;
+    const visibleText = entity.type === "url"
+      ? originalText.slice(entity.offset, entity.offset + entity.length)
+      : entity.url;
+    if (!isOwnBotReference(visibleText)) return true;
+  }
+
+  // Keep the bot's own @username and t.me link allowed, but block other Telegram usernames.
+  const text = originalText
+    .replace(/(?:https?:\/\/)?(?:www\.)?t\.me\/[A-Za-z0-9_]+(?:\?[^\s]*)?/gi, (match) =>
+      isOwnBotReference(match) ? "" : match
+    )
+    .replace(/@[A-Za-z0-9_]{5,32}/g, (match) =>
+      isOwnBotReference(match) ? "" : match
+    );
 
   const patterns = [
     /(?:https?:\/\/|www\.)\S+/i,
     /\b(?:t\.me|telegram\.me|telegram\.dog)\/\S*/i,
+    /@[A-Za-z0-9_]{5,32}/,
     /\b[a-z0-9][a-z0-9-]*\.(?:com|net|org|in|co|io|me|gg|app|dev|xyz|info|biz|tv|ly|shop|store|site|online|pro|edu|gov|uk|us|link|click|top|live|tech|ai)\b(?:\/\S*)?/i,
     /\btg:\/\/\S+/i
   ];
