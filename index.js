@@ -99,6 +99,9 @@ function hasLink(message) {
   const originalText = [message.text, message.caption].filter(Boolean).join("\n");
   if (!originalText) return false;
 
+  // Allow a message that consists solely of a Lavish Voucher Bot referral URL.
+  if (isAllowedVoucherReferral(originalText.trim())) return false;
+
   const entities = [...(message.entities || []), ...(message.caption_entities || [])];
   for (const entity of entities) {
     if (entity.type !== "url" && entity.type !== "text_link") continue;
