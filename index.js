@@ -68,12 +68,14 @@ function isBotUsernameReference(value) {
     const host = url.hostname.toLowerCase();
     if (["t.me", "www.t.me", "telegram.me", "www.telegram.me"].includes(host)) {
       username = url.pathname.split("/").filter(Boolean)[0] || "";
+      // Allow every bot username as a normal mention/link, but block other bots' referral links.
+      // The only referral-link exception is @lavishvoucherbot.
+      if (url.searchParams.has("start") && username.toLowerCase() !== "lavishvoucherbot") return false;
     }
   } catch {
     // Treat it as a plain @username.
   }
 
-  // Telegram bot usernames end in "bot" (for example @ExampleBot or @example_bot).
   return /^[A-Za-z0-9_]{5,32}bot$/i.test(username);
 }
 
@@ -90,7 +92,6 @@ function hasLink(message) {
     if (!isBotUsernameReference(visibleText)) return true;
   }
 
-  // Keep the bot's own @username and t.me link allowed, but block other Telegram usernames.
   const text = originalText
     .replace(/(?:https?:\/\/)?(?:www\.)?t\.me\/[A-Za-z0-9_]+(?:\?[^\s]*)?/gi, (match) =>
       isBotUsernameReference(match) ? "" : match
@@ -216,7 +217,6 @@ bot.on("message", async (ctx) => {
   const state = getGroup(chat.id);
   if (!state.enabled) return;
 
-  // Administrators and the configured owner are always exempt.
   if (ctx.from && await isGroupAdmin(ctx, ctx.from.id)) return;
 
   try {
