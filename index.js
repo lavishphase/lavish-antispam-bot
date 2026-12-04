@@ -62,7 +62,7 @@ function isAllowedVoucherReferral(value) {
   if (!value) return false;
   try {
     const candidate = String(value).trim();
-    const url = new URL(/^https?:\\/\\//i.test(candidate) ? candidate : `https://${candidate.replace(/^www\\./i, "")}`);
+    const url = new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate.replace(/^www\./i, "")}`);
     const host = url.hostname.toLowerCase();
     const username = url.pathname.split("/").filter(Boolean)[0] || "";
     return ["t.me", "www.t.me", "telegram.me", "www.telegram.me"].includes(host)
