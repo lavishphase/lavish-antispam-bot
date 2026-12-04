@@ -58,8 +58,24 @@ async function canManage(ctx) {
   return isGroupAdmin(ctx, ctx.from.id);
 }
 
+function isAllowedVoucherReferral(value) {
+  if (!value) return false;
+  try {
+    const candidate = String(value).trim();
+    const url = new URL(/^https?:\\/\\//i.test(candidate) ? candidate : `https://${candidate.replace(/^www\\./i, "")}`);
+    const host = url.hostname.toLowerCase();
+    const username = url.pathname.split("/").filter(Boolean)[0] || "";
+    return ["t.me", "www.t.me", "telegram.me", "www.telegram.me"].includes(host)
+      && username.toLowerCase() === "lavishvoucherbot"
+      && url.searchParams.has("start");
+  } catch {
+    return false;
+  }
+}
+
 function isBotUsernameReference(value) {
   if (!value) return false;
+  if (isAllowedVoucherReferral(value)) return true;
   const candidate = String(value).trim().replace(/[),.!?]+$/, "");
   let username = candidate.replace(/^@/, "");
 
@@ -89,6 +105,7 @@ function hasLink(message) {
     const visibleText = entity.type === "url"
       ? originalText.slice(entity.offset, entity.offset + entity.length)
       : entity.url;
+    if (isAllowedVoucherReferral(visibleText)) continue;
     if (!isBotUsernameReference(visibleText)) return true;
   }
 
