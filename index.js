@@ -191,10 +191,8 @@ bot.on("message", async (ctx) => {
 
     await ctx.api.sendMessage(
       chat.id,
-      "🚫 LINK NOT ALLOWED!\n\n" +
-      "Sorry! Links are not allowed in this group.\n\n" +
-      "Your message was automatically deleted by Lavish AntiSpam Bot.\n\n" +
-      "🛡️ Keep your group safe from spam!",
+      "🚫 LINK NOT ALLOWED!\n" +
+      "Sorry! Links are not allowed in this group.",
       { reply_markup: warningKeyboard() }
     );
   } catch (error) {
